@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Geeks Shop</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    form {
+      margin-bottom: 30px;
+    }
+
+    .product-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .product-card {
+      width: 250px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      transition: transform 0.2s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .product-details {
+      padding: 15px;
+    }
+
+    .product-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .product-price {
+      color: #28a745;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .product-description {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+
+    .product-button {
+      display: inline-block;
+      background-color: #007bff;
+      color: white;
+      padding: 8px 12px;
+      text-decoration: none;
+      border-radius: 5px;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .product-button:hover {
+      background-color: #0056b3;
+    }
+
+    /* === Галерея фото === */
+    .product-image-container {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      overflow: hidden;
+    }
+
+    .product-main-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .product-thumbnails {
+      margin-top: 8px;
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+
+    .product-thumbnails img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      cursor: pointer;
+      border: 2px solid transparent;
+      border-radius: 4px;
+    }
+
+    .product-thumbnails img.active {
+      border-color: #007bff;
+    }
+  </style>
+</head>
+
+<body><div id="currency-rates">
+  💱 Курс валют: Загрузка...
+</div>
+
+  <h1>🛒 Каталог товаров Geeks</h1>
+  <div>
+
+  <!-- 🔍 Форма фильтра -->
+  <h2>🔍 Быстрый поиск</h2>
+<input type="text" id="live-search" placeholder="Введите название товара..." style="width: 100%; padding: 10px; margin-bottom: 20px;">
+<ul id="live-results" style="list-style: none; padding-left: 0;"></ul>
+
+<script>
+  const input = document.getElementById("live-search");
+  const results = document.getElementById("live-results");
+
+  input.addEventListener("input", function () {
+    const query = this.value;
+
+    if (query.length === 0) {
+      results.innerHTML = "";
+      return;
+    }
+
+    fetch(`/live-search/?q=${encodeURIComponent(query)}`)
+      .then(res => res.json())
+      .then(data => {
+        results.innerHTML = "";
+        data.results.forEach(product => {
+          const li = document.createElement("li");
+          li.innerHTML = `<a href="/product/${product.id}/">${product.title}</a>`;
+          results.appendChild(li);
+        });
+      });
+  });
+</script>
+
+<!-- 🖼 Карточки товаров -->
+<div class="product-container">
+  {% for product in product_filter.qs %}
+    <div class="product-card" data-images='[
+      {% for img in product.images.all %}
+        "{{ img.image.url }}"{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]'>
+      <div class="product-image-container">
+        {% if product.images.all.count %}
+          <img class="product-main-image" src="{{ product.images.all.0.image.url }}" alt="{{ product.title }}">
+          <div class="product-thumbnails">
+            {% for img in product.images.all %}
+              <img src="{{ img.image.url }}" {% if forloop.first %}class="active"{% endif %}
+                   onclick="this.closest('.product-card').querySelector('.product-main-image').src = this.src;
+                            this.closest('.product-thumbnails').querySelectorAll('img').forEach(i => i.classList.remove('active'));
+                            this.classList.add('active');">
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="width:100%;height:200px;background:#eee;display:flex;align-items:center;justify-content:center;color:#aaa;">
+            нет изображения
+          </div>
+        {% endif %}
+      </div>
+      <div class="product-details">
+        <div class="product-title">{{ product.title }}</div>
+        <div class="product-price">{{ product.price }} сом</div>
+        <div class="product-description">
+          {{ product.description|truncatewords:15 }}
+        </div>
+        <a href="{% url 'product_detail' product.id %}" class="product-button">Подробнее</a>
+        <a href="javascript:addToCart({{ product.id }})" class="product-button">Купить</a>
+      </div>
+    </div>
+  {% empty %}
+    <p>Товары не найдены.</p>
+  {% endfor %}
+</div>
+
+
+  <!-- 🛒 Заглушка для addToCart -->
+  <script>
+    function addToCart(productId) {
+      alert(`Товар с ID ${productId} добавлен в корзину!`);
+    }
+  </script>
+</body><script>
+  fetch('https://open.er-api.com/v6/latest/RUB')
+    .then(response => response.json())
+    .then(data => {
+      const usd = (1 / data.rates.USD).toFixed(2);
+      const eur = (1 / data.rates.EUR).toFixed(2);
+      document.getElementById('currency-rates').textContent =
+        `💱 Курс валют: USD: ${usd} ₽, EUR: ${eur} ₽`;
+    })
+    .catch(() => {
+      document.getElementById('currency-rates').textContent = 'Ошибка загрузки курса валют.';
+    });
+</script>
+
+</html>

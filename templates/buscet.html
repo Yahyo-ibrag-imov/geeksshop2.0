@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Корзина товаров</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+  h1 {
+    margin-bottom: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+    text-align: center;
+  }
+  th {
+    background: #eee;
+  }
+  input[type=number] {
+    width: 50px;
+  }
+  #total {
+    text-align: right;
+    font-weight: bold;
+    margin-top: 15px;
+    font-size: 1.2em;
+  }
+  button {
+    padding: 10px 15px;
+    background: #2a9df4;
+    color: white;
+    border: none;
+    cursor: pointer;
+    margin-top: 20px;
+  }
+  button:hover {
+    background: #187bcd;
+  }
+</style>
+</head>
+<body>
+
+<h1>Ваша корзина</h1>
+
+<table id="cart-table">
+  <thead>
+    <tr>
+      <th>Товар</th>
+      <th>Цена (₽)</th>
+      <th>Количество</th>
+      <th>Сумма (₽)</th>
+      <th>Удалить</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Продукт 1</td>
+      <td class="price">500</td>
+      <td><input type="number" min="1" value="1" class="quantity"></td>
+      <td class="item-total">500</td>
+      <td><button class="remove-btn">×</button></td>
+    </tr>
+    <tr>
+      <td>Продукт 2</td>
+      <td class="price">300</td>
+      <td><input type="number" min="1" value="2" class="quantity"></td>
+      <td class="item-total">600</td>
+      <td><button class="remove-btn">×</button></td>
+    </tr>
+  </tbody>
+</table>
+
+<div id="total">Общая сумма: 1100 ₽</div>
+
+<button id="checkout-btn">Оформить заказ</button>
+
+<script>
+  // Функция обновления суммы за один товар
+  function updateItemTotal(row) {
+    const price = parseFloat(row.querySelector('.price').textContent);
+    const quantityInput = row.querySelector('.quantity');
+    const quantity = parseInt(quantityInput.value);
+    const itemTotal = price * quantity;
+    row.querySelector('.item-total').textContent = itemTotal.toFixed(2);
+    return itemTotal;
+  }
+
+  // Функция обновления общей суммы
+  function updateTotal() {
+    const rows = document.querySelectorAll('#cart-table tbody tr');
+    let total = 0;
+    rows.forEach(row => {
+      total += updateItemTotal(row);
+    });
+    document.getElementById('total').textContent = `Общая сумма: ${total.toFixed(2)} ₽`;
+  }
+
+  // Обработчик изменения количества
+  document.querySelectorAll('.quantity').forEach(input => {
+    input.addEventListener('input', () => {
+      if (input.value < 1) input.value = 1; // минимальное количество 1
+      updateTotal();
+    });
+  });
+
+  // Обработчик удаления товара
+  document.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const row = e.target.closest('tr');
+      row.remove();
+      updateTotal();
+    });
+  });
+
+  // Инициализация суммы при загрузке страницы
+  updateTotal();
+</script>
+
+</body>
+</html>
